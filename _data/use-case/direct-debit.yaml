@@ -29,20 +29,27 @@ docs: https://hortiapi.com/use-case/direct-debit
 
 steps:
 
-  create:
+  submit:
     actor: client
     level: core
-    title: Submit draft order
-    description: Submit the order as a draft, with or without its lines.
+    title: Submit order in one message
+    description: >-
+      The simple way: send the complete order with all its lines and ask AI2 to accept it in the same message.
+      AI2 checks the order automatically and answers directly: `ready` when it will be collected,
+      `manual-review` when AI2 first looks at it by hand.
     operationId: HAPI3OrderUpdate
     call: POST /order
     request:
       kind:
         usage: required
         value: order/kind:direct-debit
-      state:
+      action:
         usage: required
-        value: order/direct-debit-state:draft
+        value: order/action:submit
+        description: Asks AI2 to accept the order. Without an action the order stays a draft and is not collected, see `create-draft`.
+      state:
+        usage: not-used
+        description: The state is set by the server.
       orderDate:
         usage: required
         description: Transaction date.
@@ -162,7 +169,12 @@ steps:
         description: Id to use in all following steps.
       state:
         usage: required
-        value: order/direct-debit-state:draft
+        values:
+          - order/direct-debit-state:ready
+          - order/direct-debit-state:manual-review
+      resources:
+        resources:
+          ai2/review-reason: { usage: conditional, when: State is manual-review., description: "Why AI2 looks at the order by hand, for example `amount-above-expected`." }
       supplier.id:   { usage: required }
       supplier.gln:  { usage: required }
       supplier.name: { usage: required }
@@ -174,30 +186,55 @@ steps:
         when: The supplier or customer can not be found with the given id, GLN or AI2 account number.
       - type: forbidden/order-owner
         when: The calling company is not the supplier of the order.
-    next: [modify, modify-lines, delete, collect]
+    next: [revise, approve, park, collect]
+
+  create-draft:
+    actor: client
+    level: extended
+    title: Create draft order
+    description: >-
+      The extended way: create the order without asking for acceptance, with or without its lines.
+      A draft can be changed and is never picked up by the AI2 batch; finish with `submit-draft`.
+    extends: submit
+    request:
+      action:
+        usage: not-used
+        description: Leave empty to keep the order a draft.
+    response:
+      state:
+        usage: required
+        value: order/direct-debit-state:draft
+    next: [modify, modify-lines, delete, submit-draft]
 
   modify:
     actor: client
     level: extended
     title: Change draft order
-    description: Send the order again with its id. Same fields as `create`, without the lines; change lines with `modify-lines`.
-    extends: create
+    description: Send the order again with its id. Same fields as `submit`, without the lines; change lines with `modify-lines`.
+    extends: submit
     when: state is order/direct-debit-state:draft
     request:
       id:
         usage: required
+      action:
+        usage: not-used
+        description: Leave empty, ask for acceptance with `submit-draft`.
       lines:
         usage: not-used
+    response:
+      state:
+        usage: required
+        value: order/direct-debit-state:draft
     errors:
       - type: conflict/order-not-draft
-        when: The order is no longer in draft.
-    next: [modify, modify-lines, delete, collect]
+        when: The order is not a draft. Take it back with `revise` first.
+    next: [modify, modify-lines, delete, submit-draft]
 
   modify-lines:
     actor: client
     level: extended
     title: Add or change a single line
-    description: Add a line to the order or change one. Line fields are the same as `lines[]` in `create`, without the `lines[].` prefix.
+    description: Add a line to the order or change one. Line fields are the same as `lines[]` in `submit`, without the `lines[].` prefix.
     operationId: HAPI3OrderLineUpdate
     call: POST /order-line
     when: state is order/direct-debit-state:draft
@@ -210,36 +247,121 @@ steps:
         when: Changing an existing line.
     errors:
       - type: conflict/order-not-draft
-        when: The order is no longer in draft.
-    next: [modify, modify-lines, delete, collect]
+        when: The order is not a draft. Take it back with `revise` first.
+    next: [modify, modify-lines, delete, submit-draft]
 
   delete:
     actor: client
     level: extended
     title: Delete draft order
-    description: Withdraw the order before AI2 has picked it up. After this the order is gone, `status` answers with `not-found/order`.
+    description: Remove a draft. After this the order is gone, `status` answers with `not-found/order`. An order that is `ready` or in `manual-review` is first taken back with `revise`.
     operationId: HAPI3OrderDelete
     call: DELETE /order/{orderId}
     when: state is order/direct-debit-state:draft
     parameters:
       orderId:
         usage: required
-        description: The `id` received in `create`.
+        description: The `id` of the order.
     errors:
       - type: conflict/order-not-draft
-        when: The order is no longer in draft.
+        when: The order is not a draft.
       - type: not-found/order
         when: The id is not known on this server.
+
+  submit-draft:
+    actor: client
+    level: extended
+    title: Submit draft order
+    description: >-
+      Ask AI2 to accept the draft, by sending the order with its id and the action.
+      AI2 checks the order automatically and answers directly, as in `submit`.
+    operationId: HAPI3OrderUpdate
+    call: POST /order
+    when: state is order/direct-debit-state:draft
+    request:
+      id:
+        usage: required
+      action:
+        usage: required
+        value: order/action:submit
+    response:
+      state:
+        usage: required
+        values:
+          - order/direct-debit-state:ready
+          - order/direct-debit-state:manual-review
+      resources:
+        resources:
+          ai2/review-reason: { usage: conditional, when: State is manual-review., description: "Why AI2 looks at the order by hand, for example `amount-above-expected`." }
+    errors:
+      - type: conflict/order-not-draft
+        when: The order is not a draft.
+      - type: not-found/order
+        when: The id is not known on this server.
+    next: [revise, approve, park, collect]
+
+  revise:
+    actor: client
+    level: extended
+    title: Take the order back to draft
+    description: >-
+      Take an order that is `ready` or in `manual-review` back to draft, to change or delete it.
+      After the changes it has to be submitted again with `submit-draft`.
+    operationId: HAPI3OrderUpdate
+    call: POST /order
+    when: state is order/direct-debit-state:ready or order/direct-debit-state:manual-review
+    request:
+      id:
+        usage: required
+      action:
+        usage: required
+        value: order/action:revise
+    response:
+      state:
+        usage: required
+        value: order/direct-debit-state:draft
+    errors:
+      - type: conflict/order-already-in-batch
+        when: The order is already picked up by the AI2 batch.
+      - type: unprocessable-content/unsupported-action
+        when: The order is a draft or is rejected, there is nothing to take back.
+      - type: not-found/order
+        when: The id is not known on this server.
+    next: [modify, modify-lines, delete, submit-draft]
+
+  approve:
+    actor: server
+    title: AI2 approves the order after manual review
+    trigger: An AI2 employee has checked the order.
+    changes:
+      state:
+        from: order/direct-debit-state:manual-review
+        to: order/direct-debit-state:ready
+    description: The resource `ai2/review-reason` is removed from the order. When AI2 does not approve, the order is rejected, see `reject`.
+    next: [revise, park, collect]
+
+  park:
+    actor: server
+    title: AI2 parks the order for manual review
+    trigger: An AI2 employee puts an order that is ready on hold.
+    changes:
+      state:
+        from: order/direct-debit-state:ready
+        to: order/direct-debit-state:manual-review
+      resources:
+        add: [ai2/review-reason]
+    description: The order is not picked up by the AI2 batch while it is in manual review.
+    next: [revise, approve]
 
   collect:
     actor: server
     title: AI2 batch picks up the order
-    trigger: Monday to Friday 13:00-13:30 (provisional), for orders whose invoiceDate has passed.
+    trigger: Monday to Friday 13:00-13:30 (provisional), for orders that are ready and whose invoiceDate has passed.
     changes:
       state:
-        from: order/direct-debit-state:draft
+        from: order/direct-debit-state:ready
         to: order/direct-debit-state:awaiting-processing
-    description: The order is locked and can no longer be modified or deleted.
+    description: The order is locked and can no longer be taken back, modified or deleted. Orders in draft or manual review are not picked up.
     next: [submit-to-bank]
 
   submit-to-bank:
@@ -268,24 +390,24 @@ steps:
   reject:
     actor: server
     title: Order is rejected
-    after: create
+    after: submit
     changes:
       state:
         to: order/direct-debit-state:rejected
-    description: AI2 can reject the order from every state. The order is not processed further, contact AI2 for follow-up.
+    description: AI2 can reject the order from every state, for example after a manual review. The state is final for the client - the order can not be taken back or changed - contact AI2 for follow-up.
 
   status:
     actor: client
     level: core
     title: Follow progress
-    after: create
+    after: submit
     description: Poll the order to see how far AI2 has processed it.
     operationId: HAPI3OrderGet
     call: GET /order/{orderId}
     parameters:
       orderId:
         usage: required
-        description: The `id` received in `create`.
+        description: The `id` of the order.
       includeLines:
         usage: optional
         description: Set to true to also receive the lines.
@@ -294,12 +416,15 @@ steps:
         usage: required
         values:
           - order/direct-debit-state:draft
+          - order/direct-debit-state:ready
+          - order/direct-debit-state:manual-review
           - order/direct-debit-state:awaiting-processing
           - order/direct-debit-state:collection-in-progress
           - order/direct-debit-state:payout-settled
           - order/direct-debit-state:rejected
       resources:
         resources:
+          ai2/review-reason:    { usage: conditional, when: In state manual-review., description: "Why AI2 looks at the order by hand." }
           ai2/collection-batch: { usage: conditional, when: From state collection-in-progress., description: Number of the AI2 collection batch. }
           ai2/collection-date:  { usage: conditional, when: From state collection-in-progress., description: "Point in time the AI2 collection batch ran, in UTC, for example 2026-11-24T14:30:00Z." }
           ai2/payment-batch:    { usage: conditional, when: From state payout-settled., description: Number of the AI2 payment batch. }

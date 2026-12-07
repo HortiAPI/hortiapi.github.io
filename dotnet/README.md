@@ -60,6 +60,7 @@ The client throws an exception for every response that is not a success. The exc
 | 406 | `HortiApiNotAcceptableException` |
 | 409 | `HortiApiConflictException` |
 | 410 | `HortiApiGoneException` |
+| 422 | `HortiApiUnprocessableContentException` |
 | 500 | `HortiApiInternalServerErrorException` |
 | 501 | `HortiApiNotImplementedException` |
 
@@ -178,6 +179,39 @@ order.SetResource(WellKnownResources.Ai2.CollectionDate.Build(DateTimeOffset.Now
 
 For a date in a resource of your own, `ResourceDateTime.ToValue` and `ResourceDateTime.Parse` write and read the same form.
 
+### Send a request again safely
+
+Every create or update is sent with an [`Idempotency-Key`](/idempotency). The client makes a new key for each call. To send the same request again after a failure, make the key yourself and pass it both times:
+
+```csharp
+var key = Guid.NewGuid().ToString();   // keep it with the order in your own storage, before you send
+
+try
+{
+  order = await client.Order.Update(order, idempotencyKey: key);
+}
+catch (HttpRequestException)
+{
+  // no response: the same key makes sure the order is not created twice
+  order = await client.Order.Update(order, idempotencyKey: key);
+}
+```
+
+Check first that the server supports it:
+
+```csharp
+var discovery = await client.Discovery.Get();
+
+var idempotency = discovery.Idempotency;
+
+if (idempotency is null || idempotency.Capabilities?.Contains("order") == false)
+{
+  // this server ignores the key for an order: check if the order arrived before you send it again
+}
+```
+
+`Capabilities` is null when the server applies the key for every capability.
+
 ### Limit the number of results
 
 ```csharp
@@ -280,6 +314,55 @@ public Task<IResult> OrderGet(HttpContext httpContext, string orderId, string xC
 ```
 
 Operations of an interface you do not register return this 501 automatically.
+
+### Apply the Idempotency-Key
+
+The middleware of `HortiApi.Server` applies the [`Idempotency-Key`](/idempotency) header for every create and update: it returns the earlier response for a key that was used before, and answers with the errors for a key with another body or a request that is still running. Your handlers do not change.
+
+```csharp
+builder.Services.AddScoped<IHortiApiIdempotencyStore, MyIdempotencyStore>();
+
+var app = builder.Build();
+app.UseHortiApiContext();
+app.UseHortiApiIdempotency();
+app.MapHortiApi(app.Services.GetRequiredService<IHortiApiServer>());
+```
+
+The middleware needs a store, which you implement on top of your own storage. When you already keep every request and response, use that table, with a unique index on caller, operation and key:
+
+```csharp
+public class MyIdempotencyStore : IHortiApiIdempotencyStore
+{
+  public async Task<HortiApiIdempotencyEntry?> Begin(HortiApiIdempotencyRequest request, CancellationToken cancellationToken)
+  {
+    // insert a row for request.Caller, request.Operation and request.Key
+    if (await TryInsert(request, cancellationToken))
+      return null;   // the key is new and now reserved
+
+    // the row was there already (and is not older than 24 hours)
+    var row = await Find(request, cancellationToken);
+    return new HortiApiIdempotencyEntry { RequestHash = row.RequestHash, Response = row.Response };   // Response is null while the first request is running
+  }
+
+  // store the response in the row; called for every status, an error is returned again too
+  public Task Complete(HortiApiIdempotencyRequest request, HortiApiIdempotencyResponse response, CancellationToken cancellationToken) =>
+    Update(request, response, cancellationToken);
+}
+```
+
+- **`request.HttpContext`** links the row to the request you already log. `request.Body` and the body of the response are passed too, so you do not have to read them yourself.
+- **`request.Caller`** is a hash of the `Authorization` header. Set `HortiApiIdempotencyOptions.GetCaller` when your server knows the user or the app of the request.
+- **Without a store** the middleware does nothing. For tests and a server with one instance, `builder.Services.AddHortiApiIdempotencyInMemory()` keeps the keys in memory.
+
+Tell clients that you support it, with the time you keep a key (at least 24 hours):
+
+```csharp
+document.Idempotency = new HortiApiDiscoveryIdempotency { Retention = "PT24H" };
+```
+
+The middleware applies the key for every create and update operation, so leave `Capabilities` empty (null). Fill it only when a part of your server does not go through the middleware.
+
+The response is stored after the handler is done, in a separate step. A server that must be certain, for example for a payment, also stores the key with the order itself in the same transaction: `idempotencyKey` is a parameter of every update method.
 
 ### Respect the maximum number of results
 

@@ -33,6 +33,7 @@ Is your scenario missing? [Open an issue](https://github.com/HortiAPI/HortiAPI/i
 | [Errors](/error) | Error types of the RFC 7807 Problem Details responses |
 | [Discovery](/discovery) | How a client finds a server through `/.well-known/horti-api` |
 | [Streaming](/streaming) | Lists and Server-Sent Events: event types, continuing with `Last-Event-ID` and limiting results |
+| [Idempotency](/idempotency) | Sending a create or update again without doing it twice, with the `Idempotency-Key` header |
 | [Compatibility](/compatibility) | How a client keeps working when a later version adds properties, and which properties are reserved |
 
 ### 🧩 Official .NET libraries

@@ -20,11 +20,19 @@ Currently defined states
 
 - `order/direct-debit-state:draft`
 
-  The order can be modified. It will be picked up by the batch process once the invoice date has passed (batch window: Monday–Friday, 13:00–13:30).
+  The order is being prepared and can be modified or deleted. A draft is not collected: it has to be submitted with `order/action:submit` first.
+
+- `order/direct-debit-state:ready`
+
+  The order is accepted. It will be picked up by the batch process (batch window: Monday–Friday, 13:00–13:30) once the invoice date has passed. Until then it can be taken back to draft with `order/action:revise`.
+
+- `order/direct-debit-state:manual-review`
+
+  The order is parked for a manual check by AI2 and is not picked up by the batch. The reason is in the resource [`ai2/review-reason`](/resource/ai2/review-reason). AI2 approves it (`ready`) or rejects it (`rejected`); it can be taken back to draft with `order/action:revise`.
 
 - `order/direct-debit-state:awaiting-processing`
 
-  The order has been submitted and can no longer be modified. It is awaiting collection.
+  The order has been picked up by the batch and can no longer be modified. It is awaiting collection.
 
 - `order/direct-debit-state:collection-in-progress`
 
@@ -36,7 +44,7 @@ Currently defined states
 
 - `order/direct-debit-state:rejected`
 
-  The order has been rejected and will not be processed further. Contact AI2 for more information.
+  The order has been rejected and will not be processed further. This state is final for the client. Contact AI2 for more information.
 
 - `order/direct-debit-state:deleted`
 

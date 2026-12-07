@@ -57,6 +57,14 @@ steps:
         usage: required
         description: >-
           Names of the capabilities that can answer with a Server-Sent Events stream. For a capability that is not listed, a request with `Accept: text/event-stream` is answered with 406 and the client asks for JSON instead.
+      idempotency.retention:
+        usage: optional
+        description: >-
+          Present when the server applies the `Idempotency-Key` header on create and update requests: the time the server remembers a key, as ISO 8601 duration, at least 24 hours. A server that does not list `idempotency` ignores the header.
+      idempotency.capabilities:
+        usage: optional
+        description: >-
+          The capabilities whose create and update requests apply the `Idempotency-Key` header. When not present, the header is applied for every capability of the server.
     next: [identity]
 
   identity:
