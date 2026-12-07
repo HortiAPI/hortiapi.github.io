@@ -22,7 +22,7 @@ The extended way starts without an action. The order is then a `draft`, which al
 
 The supplier and customer are matched by their AI2 account numbers (e.g. `ai2/account-number:99991`), allowing the server to resolve company details and GLNs automatically.
 
-Once the invoice date has passed, a batch process run by AI2 (Monday–Friday, 13:00–13:30, provisional; final timing to be confirmed) picks up all orders that are `ready` and advances them to `awaiting-processing`. At that point the order is locked and can no longer be modified. The collection is then submitted to the bank, and the order moves into the `collection-in-progress` state, during which the SEPA B2B or SEPA Core return period still applies. Once the funds have been settled to the supplier, the order reaches `payout-settled`.
+Once the invoice date has passed, a batch process run by AI2 (it starts Monday–Friday at 13:40 Dutch time, Europe/Amsterdam) picks up all orders that are `ready` and advances them to `awaiting-processing`. At that point the order is locked and can no longer be modified. The collection is then submitted to the bank, and the order moves into the `collection-in-progress` state, during which the SEPA B2B or SEPA Core return period still applies. Once the funds have been settled to the supplier, the order reaches `payout-settled`.
 
 The AI2 batch number is incremented for every batch run. Normally, one batch is processed per business day, although technically multiple batches can be processed on the same day. The corresponding batch numbers are added to the order's resources using `ai2/collection-batch:1234` for collection batches and `ai2/payment-batch:1238` for payment batches. Together with the batch number, the point in time the batch ran is added, in UTC: `ai2/collection-date:2026-11-24T14:30:00Z` and `ai2/payment-date:2026-11-26T14:30:00Z`.
 
@@ -40,7 +40,7 @@ The follwing `order.state` values apply when `kind` is `order/kind:direct-debit`
 
 - `order/direct-debit-state:ready`
 
-  The order is accepted. It will be picked up by the AI2 batch process (batch window: Monday–Friday, 13:00–13:30, provisional; final timing to be confirmed) once the invoice date has passed. Until then it can be taken back to draft with `order/action:revise`.
+  The order is accepted. It will be picked up by the AI2 batch process (starts Monday–Friday at 13:40 Dutch time) once the invoice date has passed. Until then it can be taken back to draft with `order/action:revise`.
 
 - `order/direct-debit-state:manual-review`
 

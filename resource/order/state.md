@@ -24,7 +24,7 @@ Currently defined states
 
 - `order/direct-debit-state:ready`
 
-  The order is accepted. It will be picked up by the batch process (batch window: Monday–Friday, 13:00–13:30) once the invoice date has passed. Until then it can be taken back to draft with `order/action:revise`.
+  The order is accepted. It will be picked up by the batch process (starts Monday–Friday at 13:40 Dutch time) once the invoice date has passed. Until then it can be taken back to draft with `order/action:revise`.
 
 - `order/direct-debit-state:manual-review`
 

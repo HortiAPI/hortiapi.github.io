@@ -390,7 +390,7 @@ steps:
   collect:
     actor: server
     title: AI2 batch picks up the order
-    trigger: Monday to Friday 13:00-13:30 (provisional), for orders that are ready and whose invoiceDate has passed.
+    trigger: Monday to Friday at 13:40 Dutch time (Europe/Amsterdam), for orders that are ready and whose invoiceDate has passed.
     changes:
       state:
         from: order/direct-debit-state:ready
