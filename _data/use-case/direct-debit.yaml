@@ -24,7 +24,6 @@ status: proposed
 summary: >-
   A supplier submits an order that is collected from the customer's bank account
   by AI2 through SEPA direct debit, once the invoice date has passed.
-hortiapi: ">=3.0.0-rc.86"
 docs: https://hortiapi.com/use-case/direct-debit
 
 # Places the states of the state diagram: rows from top to bottom, states from left to right, ~ is an empty place.

@@ -5,7 +5,7 @@
   "description": "Describes one business scenario on top of the generic HortiApi schema: which steps exist and, per step, which fields are read (request) or filled (response). Fields that are not listed are ignored by the server.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "title", "status", "hortiapi", "steps"],
+  "required": ["id", "title", "status", "steps"],
   "properties": {
     "id": {
       "description": "Resource identifier of the use-case. The value equals the file name of the profile. A breaking change gets a new use-case with a numbered suffix, for example `direct-debit-2`.",
@@ -20,9 +20,9 @@
     },
     "summary": { "description": "One or two sentences describing the scenario.", "type": "string" },
     "hortiapi": {
-      "description": "HortiApi schema versions this profile applies to.",
+      "description": "HortiApi schema versions this profile applies to. Only give it when the use-case needs a newer version than the first release.",
       "type": "string",
-      "examples": [">=3.0.0-rc.90"]
+      "examples": [">=3.1.0"]
     },
     "docs": { "description": "Page with the narrative description of the use-case.", "type": "string", "format": "uri" },
     "steps": {
