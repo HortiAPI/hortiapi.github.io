@@ -4,7 +4,7 @@ info:
 
   title: HortiApi
 
-  version: 3.0.0-rc.86
+  version: 3.0.0-rc.87
 
   description: |-
     Definition of the HortiApi, OpenAPI 3.1-compliant YAML document describing horticultural API endpoints.
@@ -157,12 +157,18 @@ paths:
       responses:
         '200':
           description: OK
+          headers:
+            Idempotent-Replayed:
+              $ref: '#/components/headers/idempotent-replayed'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Article'
         '201':
           description: Created
+          headers:
+            Idempotent-Replayed:
+              $ref: '#/components/headers/idempotent-replayed'
           content:
             application/json:
               schema:
@@ -175,6 +181,8 @@ paths:
           $ref: '#/components/responses/ForbiddenError'
         '409':
           $ref: '#/components/responses/ConflictError'
+        '422':
+          $ref: '#/components/responses/UnprocessableContentError'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '501':
@@ -333,12 +341,18 @@ paths:
       responses:
         '200':
           description: OK
+          headers:
+            Idempotent-Replayed:
+              $ref: '#/components/headers/idempotent-replayed'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Catalog'
         '201':
           description: Created
+          headers:
+            Idempotent-Replayed:
+              $ref: '#/components/headers/idempotent-replayed'
           content:
             application/json:
               schema:
@@ -351,6 +365,8 @@ paths:
           $ref: '#/components/responses/ForbiddenError'
         '409':
           $ref: '#/components/responses/ConflictError'
+        '422':
+          $ref: '#/components/responses/UnprocessableContentError'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '501':
@@ -509,12 +525,18 @@ paths:
       responses:
         '200':
           description: OK
+          headers:
+            Idempotent-Replayed:
+              $ref: '#/components/headers/idempotent-replayed'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Company'
         '201':
           description: Created
+          headers:
+            Idempotent-Replayed:
+              $ref: '#/components/headers/idempotent-replayed'
           content:
             application/json:
               schema:
@@ -527,6 +549,8 @@ paths:
           $ref: '#/components/responses/ForbiddenError'
         '409':
           $ref: '#/components/responses/ConflictError'
+        '422':
+          $ref: '#/components/responses/UnprocessableContentError'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '501':
@@ -685,12 +709,18 @@ paths:
       responses:
         '200':
           description: OK
+          headers:
+            Idempotent-Replayed:
+              $ref: '#/components/headers/idempotent-replayed'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Data'
         '201':
           description: Created
+          headers:
+            Idempotent-Replayed:
+              $ref: '#/components/headers/idempotent-replayed'
           content:
             application/json:
               schema:
@@ -703,6 +733,8 @@ paths:
           $ref: '#/components/responses/ForbiddenError'
         '409':
           $ref: '#/components/responses/ConflictError'
+        '422':
+          $ref: '#/components/responses/UnprocessableContentError'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '501':
@@ -914,12 +946,18 @@ paths:
       responses:
         '200':
           description: OK
+          headers:
+            Idempotent-Replayed:
+              $ref: '#/components/headers/idempotent-replayed'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Document'
         '201':
           description: Created
+          headers:
+            Idempotent-Replayed:
+              $ref: '#/components/headers/idempotent-replayed'
           content:
             application/json:
               schema:
@@ -932,6 +970,8 @@ paths:
           $ref: '#/components/responses/ForbiddenError'
         '409':
           $ref: '#/components/responses/ConflictError'
+        '422':
+          $ref: '#/components/responses/UnprocessableContentError'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '501':
@@ -1135,12 +1175,18 @@ paths:
       responses:
         '200':
           description: OK
+          headers:
+            Idempotent-Replayed:
+              $ref: '#/components/headers/idempotent-replayed'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Facility'
         '201':
           description: Created
+          headers:
+            Idempotent-Replayed:
+              $ref: '#/components/headers/idempotent-replayed'
           content:
             application/json:
               schema:
@@ -1153,6 +1199,8 @@ paths:
           $ref: '#/components/responses/ForbiddenError'
         '409':
           $ref: '#/components/responses/ConflictError'
+        '422':
+          $ref: '#/components/responses/UnprocessableContentError'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '501':
@@ -1311,12 +1359,18 @@ paths:
       responses:
         '200':
           description: OK
+          headers:
+            Idempotent-Replayed:
+              $ref: '#/components/headers/idempotent-replayed'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Feature'
         '201':
           description: Created
+          headers:
+            Idempotent-Replayed:
+              $ref: '#/components/headers/idempotent-replayed'
           content:
             application/json:
               schema:
@@ -1329,6 +1383,8 @@ paths:
           $ref: '#/components/responses/ForbiddenError'
         '409':
           $ref: '#/components/responses/ConflictError'
+        '422':
+          $ref: '#/components/responses/UnprocessableContentError'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '501':
@@ -1479,12 +1535,18 @@ paths:
       responses:
         '200':
           description: OK
+          headers:
+            Idempotent-Replayed:
+              $ref: '#/components/headers/idempotent-replayed'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Good'
         '201':
           description: Created
+          headers:
+            Idempotent-Replayed:
+              $ref: '#/components/headers/idempotent-replayed'
           content:
             application/json:
               schema:
@@ -1497,6 +1559,8 @@ paths:
           $ref: '#/components/responses/ForbiddenError'
         '409':
           $ref: '#/components/responses/ConflictError'
+        '422':
+          $ref: '#/components/responses/UnprocessableContentError'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '501':
@@ -1655,12 +1719,18 @@ paths:
       responses:
         '200':
           description: OK
+          headers:
+            Idempotent-Replayed:
+              $ref: '#/components/headers/idempotent-replayed'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Invoice'
         '201':
           description: Created
+          headers:
+            Idempotent-Replayed:
+              $ref: '#/components/headers/idempotent-replayed'
           content:
             application/json:
               schema:
@@ -1673,6 +1743,8 @@ paths:
           $ref: '#/components/responses/ForbiddenError'
         '409':
           $ref: '#/components/responses/ConflictError'
+        '422':
+          $ref: '#/components/responses/UnprocessableContentError'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '501':
@@ -1862,12 +1934,18 @@ paths:
       responses:
         '200':
           description: OK
+          headers:
+            Idempotent-Replayed:
+              $ref: '#/components/headers/idempotent-replayed'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Order'
         '201':
           description: Created
+          headers:
+            Idempotent-Replayed:
+              $ref: '#/components/headers/idempotent-replayed'
           content:
             application/json:
               schema:
@@ -1880,6 +1958,8 @@ paths:
           $ref: '#/components/responses/ForbiddenError'
         '409':
           $ref: '#/components/responses/ConflictError'
+        '422':
+          $ref: '#/components/responses/UnprocessableContentError'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '501':
@@ -2046,12 +2126,18 @@ paths:
       responses:
         '200':
           description: OK
+          headers:
+            Idempotent-Replayed:
+              $ref: '#/components/headers/idempotent-replayed'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/OrderLine'
         '201':
           description: Created
+          headers:
+            Idempotent-Replayed:
+              $ref: '#/components/headers/idempotent-replayed'
           content:
             application/json:
               schema:
@@ -2066,6 +2152,8 @@ paths:
           $ref: '#/components/responses/NotFoundError'
         '409':
           $ref: '#/components/responses/ConflictError'
+        '422':
+          $ref: '#/components/responses/UnprocessableContentError'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '501':
@@ -2226,12 +2314,18 @@ paths:
       responses:
         '200':
           description: OK
+          headers:
+            Idempotent-Replayed:
+              $ref: '#/components/headers/idempotent-replayed'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Stock'
         '201':
           description: Created
+          headers:
+            Idempotent-Replayed:
+              $ref: '#/components/headers/idempotent-replayed'
           content:
             application/json:
               schema:
@@ -2244,6 +2338,8 @@ paths:
           $ref: '#/components/responses/ForbiddenError'
         '409':
           $ref: '#/components/responses/ConflictError'
+        '422':
+          $ref: '#/components/responses/UnprocessableContentError'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '501':
@@ -2458,6 +2554,9 @@ paths:
       responses:
         '200':
           description: OK
+          headers:
+            Idempotent-Replayed:
+              $ref: '#/components/headers/idempotent-replayed'
           content:
             application/json:
               schema:
@@ -2472,6 +2571,8 @@ paths:
           $ref: '#/components/responses/NotFoundError'
         '409':
           $ref: '#/components/responses/ConflictError'
+        '422':
+          $ref: '#/components/responses/UnprocessableContentError'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '501':
@@ -2558,12 +2659,18 @@ paths:
       responses:
         '200':
           description: OK
+          headers:
+            Idempotent-Replayed:
+              $ref: '#/components/headers/idempotent-replayed'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
         '201':
           description: Created
+          headers:
+            Idempotent-Replayed:
+              $ref: '#/components/headers/idempotent-replayed'
           content:
             application/json:
               schema:
@@ -2576,6 +2683,8 @@ paths:
           $ref: '#/components/responses/ForbiddenError'
         '409':
           $ref: '#/components/responses/ConflictError'
+        '422':
+          $ref: '#/components/responses/UnprocessableContentError'
         '500':
           $ref: '#/components/responses/InternalServerError'
         '501':
@@ -2761,9 +2870,7 @@ components:
       name: Idempotency-Key
       in: header
       required: false
-      description: |
-        Unique key to ensure idempotent processing of POST requests.
-        Repeated requests with the same key return the original response.
+      description: Key made by the client (a UUID is recommended) that makes it safe to send the same request again, for example after a timeout. A server that supports it lists `idempotency` in the discovery document and remembers a key for at least 24 hours, per caller and operation. The same key with the same body returns the original response with the header `Idempotent-Replayed` set to `true`. The same key with another request (another body, or another `x-company-id`, `x-facility-id`, `x-language` or `x-language-mode`) answers with 422 `unprocessable-content/idempotency-key-reused`. A key whose first request is still running answers with 409 `conflict/request-in-progress`. An error response is remembered too, so send a changed or new request with a new key. See https://hortiapi.com/idempotency
       schema:
         type: string
         maxLength: 255
@@ -2793,6 +2900,13 @@ components:
       schema:
         type: string
       example: "max-results"
+    idempotent-replayed:
+      description: Set to `true` when the response is the stored response of an earlier request with the same `Idempotency-Key`. Not present when the request was handled now. See https://hortiapi.com/idempotency
+      schema:
+        type: string
+        enum:
+          - "true"
+      example: "true"
 
   schemas:
 
@@ -3840,6 +3954,28 @@ components:
           items:
             type: string
           example:
+            - supply
+        idempotency:
+          $ref: '#/components/schemas/HortiApiDiscoveryIdempotency'
+
+    HortiApiDiscoveryIdempotency:
+      description: Present when the server applies the `Idempotency-Key` header on create and update requests. A server that does not list it ignores the header. See https://hortiapi.com/idempotency
+      type: [object, 'null']
+      required:
+        - retention
+      properties:
+        retention:
+          type: string
+          format: duration
+          description: How long the server remembers a key, as ISO 8601 duration.
+          example: PT24H
+        capabilities:
+          type: [array, 'null']
+          description: Names of the capabilities whose create and update requests apply the `Idempotency-Key` header. When not present, the header is applied for every capability of the server.
+          items:
+            type: string
+          example:
+            - order
             - supply
 
     HortiApiWellKnownEntry:
@@ -5187,6 +5323,20 @@ components:
             status: 409
             detail: "The request could not be completed due to a conflict with the current state of the resource."
             instance: "/stock"
+            context: []
+
+    UnprocessableContentError:
+      description: Unprocessable Content
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/HortiApiProblemDetails'
+          example:
+            type: "https://hortiapi.com/error/unprocessable-content/idempotency-key-reused"
+            title: "Unprocessable Content"
+            status: 422
+            detail: "The Idempotency-Key was used before with another request body."
+            instance: "/order"
             context: []
 
     NotAcceptableError:
