@@ -18,13 +18,18 @@
 .uc .uc-conditional { background: #fff8c5; border-color: #d4a72c; }
 .uc .uc-not-used { background: #ffebe9; border-color: #ff8182; text-decoration: line-through; }
 .uc .uc-client { background: #ddf4ff; border-color: #54aeff; }
-.uc .uc-server { background: #fbefff; border-color: #c297ff; }
+.uc .uc-server { background: #fff1e5; border-color: #fb8f44; }
 .uc .uc-core { background: #dafbe1; border-color: #4ac26b; }
-.uc .uc-extended { background: #f6f8fa; border-color: #d0d7de; }
+.uc .uc-extended { background: #fbefff; border-color: #c297ff; }
 .uc .uc-note { color: #57606a; font-size: .85em; white-space: nowrap; }
 .uc .uc-note::before { content: "· "; }
 .uc .uc-step { border-top: 1px solid #d0d7de; margin-top: 1.5em; padding-top: .3em; }
 .uc .uc-step h3 { margin-bottom: .2em; }
+.uc .uc-diagram-wrap { overflow-x: auto; margin: 1em 0; }
+.uc .uc-diagram-wrap svg { min-width: 640px; }
+.uc .uc-diagram-wrap a:hover { text-decoration: underline; }
+.uc .uc-group-head { margin-top: 2.5em; }
+.uc .uc-group-head p { color: #57606a; margin-top: 0; }
 .uc .uc-meta { color: #57606a; }
 .uc pre.mermaid { background: none; border: 0; text-align: center; }
 </style>
@@ -32,11 +37,92 @@
 <h2 id="workflow">Workflow</h2>
 <p>
   Profile <code>{{ profile.id }}</code>, status <span class="uc-badge uc-optional">{{ profile.status }}</span>, for HortiApi {{ profile.hortiapi }}.
-  <span class="uc-badge uc-client">client</span> steps are API calls,
-  <span class="uc-badge uc-server">server</span> steps happen without a call.
-  Dashed steps are optional for a client.
 </p>
 
+{%- assign has_states = false %}
+{%- for s in profile.steps %}{% if s[1].changes.state %}{% assign has_states = true %}{% endif %}{% endfor %}
+
+{%- assign drawn = site.data["use-case-diagram"][page.profile].svg %}
+{%- if drawn %}
+{%- comment %} State diagram drawn by scripts/update-docs.cs from the `diagram` grid of the profile. {% endcomment %}
+<p>
+  The boxes are the states, the arrows are the steps that change the state:
+  <span class="uc-badge uc-core">core</span> steps every client implements,
+  <span class="uc-badge uc-extended">extended</span> steps that are optional for a client, and
+  <span class="uc-badge uc-server">server</span> steps (dashed) that happen without a call.
+  The names link to the steps described below.
+</p>
+<div class="uc-diagram-wrap">{{ drawn }}</div>
+{%- elsif has_states %}
+{%- comment %} State diagram: the nodes are states, the arrows are the steps that change the state. {% endcomment %}
+{%- assign from_names = "" %}
+{%- assign to_names = "" %}
+{%- for s in profile.steps %}
+{%- assign values = s[1].changes.state.from | join: "|" | split: "|" %}
+{%- for v in values %}{% assign name = v | split: ":" | last %}{% assign from_names = from_names | append: name | append: "|" %}{% endfor %}
+{%- assign values = s[1].changes.state.to | join: "|" | split: "|" %}
+{%- for v in values %}{% assign name = v | split: ":" | last %}{% assign to_names = to_names | append: name | append: "|" %}{% endfor %}
+{%- endfor %}
+{%- comment %} states a step starts from come first, so the diagram reads in the order of the flow {% endcomment %}
+{%- assign names = from_names | append: to_names | split: "|" | uniq %}
+{%- comment %} one arrow per pair of states: steps between the same states share an arrow {% endcomment %}
+{%- assign edges = "" %}
+{%- assign keys = "" %}
+{%- for s in profile.steps %}
+{%- if s[1].changes.state %}
+{%- assign froms = s[1].changes.state.from | join: "|" | split: "|" %}
+{%- assign tos = s[1].changes.state.to | join: "|" | split: "|" %}
+{%- if froms.size == 0 %}{% if s[1].after %}{% assign froms = "uc_any" | split: "|" %}{% else %}{% assign froms = "uc_start" | split: "|" %}{% endif %}{% endif %}
+{%- if tos.size == 0 %}{% assign tos = "uc_end" | split: "|" %}{% endif %}
+{%- for from in froms %}
+{%- for to in tos %}
+{%- assign a = from | split: ":" | last | replace: "-", "_" %}{% unless a contains "uc_" %}{% assign a = a | prepend: "st_" %}{% endunless %}
+{%- assign b = to | split: ":" | last | replace: "-", "_" %}{% unless b contains "uc_" %}{% assign b = b | prepend: "st_" %}{% endunless %}
+{%- assign key = a | append: "~" | append: b | append: "~" | append: s[1].actor %}
+{%- assign keys = keys | append: key | append: ";" %}
+{%- assign edges = edges | append: key | append: "~" | append: s[0] | append: ";" %}
+{%- if a == "uc_any" %}{% assign use_any = true %}{% endif %}
+{%- if b == "uc_end" %}{% assign use_end = true %}{% endif %}
+{%- endfor %}
+{%- endfor %}
+{%- endif %}
+{%- endfor %}
+{%- assign keys = keys | split: ";" | uniq %}
+{%- assign edges = edges | split: ";" %}
+<p>
+  The boxes are the states, the arrows are the steps that change the state.
+  Solid arrows are calls of the client, dashed arrows are done by the server. The names on the arrows are the steps described below.
+</p>
+<pre class="mermaid">
+flowchart LR
+  uc_start((" ")):::marker
+{%- for name in names %}
+  {{ name | replace: "-", "_" | prepend: "st_" }}(["{{ name }}"]):::state
+{%- endfor %}
+{%- if use_any %}
+  uc_any(["any state"]):::any
+{%- endif %}
+{%- if use_end %}
+  uc_end((" ")):::marker
+{%- endif %}
+{%- for key in keys %}
+{%- assign k = key | split: "~" %}
+{%- assign prefix = key | append: "~" %}
+{%- assign label = "" %}
+{%- for e in edges %}{% assign start = e | slice: 0, prefix.size %}{% if start == prefix %}{% assign step_id = e | remove_first: prefix %}{% if label != "" %}{% assign label = label | append: " / " %}{% endif %}{% assign label = label | append: step_id %}{% endif %}{% endfor %}
+{%- if k[2] == "server" %}
+  {{ k[0] }} -. "{{ label }}" .-> {{ k[1] }}
+{%- else %}
+  {{ k[0] }} -- "{{ label }}" --> {{ k[1] }}
+{%- endif %}
+{%- endfor %}
+  classDef state fill:#ddf4ff,stroke:#54aeff,color:#1f2328
+  classDef any fill:#f6f8fa,stroke:#d0d7de,color:#57606a,stroke-dasharray:5 4
+  classDef marker fill:#1f2328,stroke:#1f2328
+</pre>
+{%- else %}
+{%- comment %} No states in this use-case: the nodes are the steps. {% endcomment %}
+<p><span class="uc-badge uc-core">core</span> steps every client implements, <span class="uc-badge uc-extended">extended</span> steps are optional for a client, <span class="uc-badge uc-server">server</span> steps happen without a call.</p>
 <pre class="mermaid">
 flowchart TD
 {%- for s in profile.steps %}
@@ -63,86 +149,43 @@ flowchart TD
 {%- for s in profile.steps %}
   click {{ s[0] | replace: "-", "_" }} href "#step-{{ s[0] }}" "Go to {{ s[1].title }}"
 {%- endfor %}
-  classDef client fill:#ddf4ff,stroke:#54aeff,color:#1f2328
-  classDef extended fill:#ddf4ff,stroke:#54aeff,color:#1f2328,stroke-dasharray:5 4
-  classDef server fill:#fbefff,stroke:#c297ff,color:#1f2328
+  classDef client fill:#dafbe1,stroke:#4ac26b,color:#1f2328
+  classDef extended fill:#fbefff,stroke:#c297ff,color:#1f2328
+  classDef server fill:#fff1e5,stroke:#fb8f44,color:#1f2328,stroke-dasharray:5 4
 </pre>
+{%- endif %}
 <script type="module">
   import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs";
   mermaid.initialize({ startOnLoad: true, theme: "neutral" });
 </script>
 
+{%- assign group_ids = "core|extended|server" | split: "|" %}
+{%- for group in group_ids %}
+{%- assign count = 0 %}
 {%- for s in profile.steps %}
-{%- assign step = s[1] %}
-<div class="uc-step" id="step-{{ s[0] }}">
-  <h3>{{ step.title }}</h3>
-  <p>
-    <span class="uc-badge uc-{{ step.actor }}">{{ step.actor }}</span>
-    {% if step.level %}<span class="uc-badge uc-{{ step.level }}">{{ step.level }}</span>{% endif %}
-    {% assign call = step.call | default: profile.steps[step.extends].call %}{% if call %}<code>{{ call }}</code>{% endif %}
-    {% if step.when %}<span class="uc-meta">· only when {{ step.when }}</span>{% endif %}
-    {% if step.after %}<span class="uc-meta">· any time after <a href="#step-{{ step.after }}">{{ step.after }}</a></span>{% endif %}
-  </p>
-  {% if step.description %}<p>{{ step.description | markdownify | remove: '<p>' | remove: '</p>' | strip }}</p>{% endif %}
-
-  {%- if step.trigger %}
-  <p><strong>Trigger:</strong> {{ step.trigger }}</p>
-  {%- endif %}
-
-  {%- if step.changes %}
-  <p><strong>Changes:</strong></p>
-  <ul>
-    {%- if step.changes.state %}
-    <li><code>state</code>{% if step.changes.state.from %} from <code>{{ step.changes.state.from }}</code>{% endif %} to <code>{{ step.changes.state.to }}</code></li>
-    {%- endif %}
-    {%- for r in step.changes.resources.add %}
-    <li>adds <code>{{ r }}</code> to <code>resources</code></li>
-    {%- endfor %}
-  </ul>
-  {%- endif %}
-
-  {%- if step.parameters %}
-  <h4>Parameters</h4>
-  {%- assign fields = step.parameters %}
-  {% include use-case-fields.html %}
-  {%- endif %}
-
-  {%- if step.extends or step.request %}
-  <h4>Request</h4>
-  {%- if step.extends %}
-  <p>Same fields as <a href="#step-{{ step.extends }}">{{ step.extends }}</a>, plus:</p>
-  {%- endif %}
-  {%- if step.request %}
-  {%- assign fields = step.request %}
-  {% include use-case-fields.html %}
-  {%- endif %}
-  {%- endif %}
-
-  {%- if step.response %}
-  <h4>Response</h4>
-  {%- assign fields = step.response %}
-  {% include use-case-fields.html %}
-  {%- endif %}
-
-  {%- if step.errors %}
-  <h4>Errors</h4>
-  <ul>
-    {%- for e in step.errors %}
-    <li>
-      {%- if e.proposed %}<code>{{ e.type }}</code> <span class="uc-note">proposed</span>
-      {%- else %}<a href="/error/{{ e.type }}"><code>{{ e.type }}</code></a>
-      {%- endif %} – {{ e.when }}
-    </li>
-    {%- endfor %}
-  </ul>
-  {%- endif %}
-
-  {%- if step.next %}
-  <p><strong>Next:</strong>
-    {% for n in step.next %}<a href="#step-{{ n }}">{{ profile.steps[n].title }}</a>{% unless forloop.last %} · {% endunless %}{% endfor %}
-  </p>
+  {%- if s[1].actor == "server" %}{% assign g = "server" %}{% else %}{% assign g = s[1].level %}{% endif %}
+  {%- if g == group %}{% assign count = count | plus: 1 %}{% endif %}
+{%- endfor %}
+{%- if count > 0 %}
+<div class="uc-group-head" id="steps-{{ group }}">
+  {%- if group == "core" %}
+  <h2>Core steps</h2>
+  <p>The simple way: what every client implements.</p>
+  {%- elsif group == "extended" %}
+  <h2>Extended steps</h2>
+  <p>Optional for a client. A server that offers the use case supports them.</p>
+  {%- else %}
+  <h2>What the server does</h2>
+  <p>These steps happen without a call. A client sees the result when it reads the entity again.</p>
   {%- endif %}
 </div>
+{%- for s in profile.steps %}
+  {%- if s[1].actor == "server" %}{% assign g = "server" %}{% else %}{% assign g = s[1].level %}{% endif %}
+  {%- if g == group %}
+{% include use-case-step.html %}
+  {%- endif %}
+{%- endfor %}
+{%- endif %}
 {%- endfor %}
 
 {%- if profile.open %}

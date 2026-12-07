@@ -1,0 +1,77 @@
+{%- comment -%}
+  Renders one step of a use-case profile. Expects `s` (pair of step id and step) and `profile`.
+{%- endcomment -%}
+{%- assign step = s[1] %}
+<div class="uc-step" id="step-{{ s[0] }}">
+  <h3>{{ step.title }}</h3>
+  <p>
+    {% if step.actor == "server" %}<span class="uc-badge uc-server">server</span>{% else %}<span class="uc-badge uc-{{ step.level }}">{{ step.level }}</span>{% endif %}
+    {% assign call = step.call | default: profile.steps[step.extends].call %}{% if call %}<code>{{ call }}</code>{% endif %}
+    {% if step.when %}<span class="uc-meta">· only when {{ step.when }}</span>{% endif %}
+    {% if step.after %}<span class="uc-meta">· any time after <a href="#step-{{ step.after }}">{{ step.after }}</a></span>{% endif %}
+  </p>
+  {% if step.description %}<p>{{ step.description | markdownify | remove: '<p>' | remove: '</p>' | strip }}</p>{% endif %}
+
+  {%- if step.trigger %}
+  <p><strong>Trigger:</strong> {{ step.trigger }}</p>
+  {%- endif %}
+
+  {%- if step.changes %}
+  <p><strong>Changes:</strong></p>
+  <ul>
+    {%- if step.changes.state %}
+    {%- assign froms = step.changes.state.from | join: "|" | split: "|" %}
+    {%- assign tos = step.changes.state.to | join: "|" | split: "|" %}
+    <li><code>state</code>
+      {%- if froms.size > 0 %} from {% for v in froms %}<code>{{ v }}</code>{% unless forloop.last %} or {% endunless %}{% endfor %}{% endif %}
+      {%- if tos.size > 0 %} to {% for v in tos %}<code>{{ v }}</code>{% unless forloop.last %} or {% endunless %}{% endfor %}{% else %}: the entity is gone{% endif %}
+    </li>
+    {%- endif %}
+    {%- for r in step.changes.resources.add %}
+    <li>adds <code>{{ r }}</code> to <code>resources</code></li>
+    {%- endfor %}
+  </ul>
+  {%- endif %}
+
+  {%- if step.parameters %}
+  <h4>Parameters</h4>
+  {%- assign fields = step.parameters %}
+  {% include use-case-fields.html %}
+  {%- endif %}
+
+  {%- if step.extends or step.request %}
+  <h4>Request</h4>
+  {%- if step.extends %}
+  <p>Same fields as <a href="#step-{{ step.extends }}">{{ step.extends }}</a>, plus:</p>
+  {%- endif %}
+  {%- if step.request %}
+  {%- assign fields = step.request %}
+  {% include use-case-fields.html %}
+  {%- endif %}
+  {%- endif %}
+
+  {%- if step.response %}
+  <h4>Response</h4>
+  {%- assign fields = step.response %}
+  {% include use-case-fields.html %}
+  {%- endif %}
+
+  {%- if step.errors %}
+  <h4>Errors</h4>
+  <ul>
+    {%- for e in step.errors %}
+    <li>
+      {%- if e.proposed %}<code>{{ e.type }}</code> <span class="uc-note">proposed</span>
+      {%- else %}<a href="/error/{{ e.type }}"><code>{{ e.type }}</code></a>
+      {%- endif %} – {{ e.when }}
+    </li>
+    {%- endfor %}
+  </ul>
+  {%- endif %}
+
+  {%- if step.next %}
+  <p><strong>Next:</strong>
+    {% for n in step.next %}<a href="#step-{{ n }}">{{ profile.steps[n].title }}</a>{% unless forloop.last %} · {% endunless %}{% endfor %}
+  </p>
+  {%- endif %}
+</div>

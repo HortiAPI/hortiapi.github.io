@@ -32,6 +32,16 @@
       "propertyNames": { "$ref": "#/$defs/stepId" },
       "additionalProperties": { "$ref": "#/$defs/step" }
     },
+    "diagram": {
+      "description": "Places the states of the state diagram in a grid: a list of rows from top to bottom, each row a list of states from left to right. A state is named by the part after the colon, for example `draft`; use null (`~`) for an empty place. `start` stands for before the first step, `end` for an entity that is gone and `any` for any state. Every state that a step changes from or to must be placed. A step with more than one outcome can also be placed, by its step id: it is then drawn as a box of its own with an arrow to each outcome. Without a diagram the states are arranged automatically.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "array",
+        "minItems": 1,
+        "items": { "type": ["string", "null"], "pattern": "^[a-z][a-z0-9-]*$" }
+      }
+    },
     "open": {
       "description": "Open questions about this profile. Remove when answered.",
       "type": "array",
@@ -97,6 +107,7 @@
         },
         "request": { "description": "Fields of the request body the server reads.", "$ref": "#/$defs/fields" },
         "response": { "description": "Fields of the response body the client can rely on. For an operation that returns a list or a stream, the paths describe one item.", "$ref": "#/$defs/fields" },
+        "changes": { "description": "The state change this call causes. Omit for a call that leaves the state as it is.", "$ref": "#/$defs/changes" },
         "errors": {
           "description": "Errors specific to this use-case. Generic errors (401, 500, ...) are not listed.",
           "type": "array",
@@ -116,36 +127,46 @@
         "description": { "type": "string" },
         "trigger": { "description": "What makes the server perform this step.", "type": "string" },
         "after": { "description": "This step can happen at any time after the named step.", "$ref": "#/$defs/stepId" },
-        "changes": {
-          "description": "What the client sees changed afterwards.",
+        "changes": { "$ref": "#/$defs/changes" },
+        "next": { "$ref": "#/$defs/next" }
+      }
+    },
+
+    "changes": {
+      "description": "What the client sees changed afterwards.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "state": {
+          "description": "The state change. The state changes of all steps together are drawn as the state diagram of the use-case.",
           "type": "object",
           "additionalProperties": false,
           "minProperties": 1,
           "properties": {
-            "state": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["to"],
-              "properties": {
-                "from": { "description": "State before the step. Omit when the step can happen from any state.", "$ref": "#/$defs/resourceValue" },
-                "to": { "$ref": "#/$defs/resourceValue" }
-              }
-            },
-            "resources": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "add": {
-                  "description": "Resource keys added to `resources`.",
-                  "type": "array",
-                  "items": { "$ref": "#/$defs/resourceKey" }
-                }
-              }
-            }
+            "from": { "description": "State before the step, or a list when the step is possible from several states. Omit when the step creates the entity, or can happen from any state (a step with `after`).", "$ref": "#/$defs/resourceValues" },
+            "to": { "description": "State after the step, or a list when the outcome decides the state. Omit when the entity is gone after the step.", "$ref": "#/$defs/resourceValues" }
           }
         },
-        "next": { "$ref": "#/$defs/next" }
+        "resources": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "add": {
+              "description": "Resource keys added to `resources`.",
+              "type": "array",
+              "items": { "$ref": "#/$defs/resourceKey" }
+            }
+          }
+        }
       }
+    },
+
+    "resourceValues": {
+      "oneOf": [
+        { "$ref": "#/$defs/resourceValue" },
+        { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/resourceValue" } }
+      ]
     },
 
     "next": {

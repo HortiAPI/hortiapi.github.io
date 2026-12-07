@@ -27,6 +27,15 @@ summary: >-
 hortiapi: ">=3.0.0-rc.86"
 docs: https://hortiapi.com/use-case/direct-debit
 
+# Places the states of the state diagram: rows from top to bottom, states from left to right, ~ is an empty place.
+# start = before the first step, end = the order is gone, any = any state.
+# A step with more than one outcome (submit, submit-draft) can be placed too, it is drawn as a box with an arrow per outcome.
+diagram:
+  - [start, submit,       ready,         awaiting-processing]
+  - [~,     ~,            manual-review, collection-in-progress]
+  - [draft, submit-draft, ~,             payout-settled]
+  - [end,   any,          rejected,      ~]
+
 steps:
 
   submit:
@@ -186,6 +195,9 @@ steps:
         when: The supplier or customer can not be found with the given id, GLN or AI2 account number.
       - type: forbidden/order-owner
         when: The calling company is not the supplier of the order.
+    changes:
+      state:
+        to: [order/direct-debit-state:ready, order/direct-debit-state:manual-review]
     next: [revise, approve, park, collect]
 
   create-draft:
@@ -204,6 +216,9 @@ steps:
       state:
         usage: required
         value: order/direct-debit-state:draft
+    changes:
+      state:
+        to: order/direct-debit-state:draft
     next: [modify, modify-lines, delete, submit-draft]
 
   modify:
@@ -228,6 +243,10 @@ steps:
     errors:
       - type: conflict/order-not-draft
         when: The order is not a draft. Take it back with `revise` first.
+    changes:
+      state:
+        from: order/direct-debit-state:draft
+        to: order/direct-debit-state:draft
     next: [modify, modify-lines, delete, submit-draft]
 
   modify-lines:
@@ -248,6 +267,10 @@ steps:
     errors:
       - type: conflict/order-not-draft
         when: The order is not a draft. Take it back with `revise` first.
+    changes:
+      state:
+        from: order/direct-debit-state:draft
+        to: order/direct-debit-state:draft
     next: [modify, modify-lines, delete, submit-draft]
 
   delete:
@@ -267,6 +290,9 @@ steps:
         when: The order is not a draft.
       - type: not-found/order
         when: The id is not known on this server.
+    changes:
+      state:
+        from: order/direct-debit-state:draft
 
   submit-draft:
     actor: client
@@ -298,6 +324,10 @@ steps:
         when: The order is not a draft.
       - type: not-found/order
         when: The id is not known on this server.
+    changes:
+      state:
+        from: order/direct-debit-state:draft
+        to: [order/direct-debit-state:ready, order/direct-debit-state:manual-review]
     next: [revise, approve, park, collect]
 
   revise:
@@ -327,6 +357,10 @@ steps:
         when: The order is a draft or is rejected, there is nothing to take back.
       - type: not-found/order
         when: The id is not known on this server.
+    changes:
+      state:
+        from: [order/direct-debit-state:ready, order/direct-debit-state:manual-review]
+        to: order/direct-debit-state:draft
     next: [modify, modify-lines, delete, submit-draft]
 
   approve:
