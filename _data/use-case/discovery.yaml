@@ -9,7 +9,6 @@ status: draft
 summary: >-
   A client reads what a HortiApi server supports and learns for which companies its API key can be used.
   When only the website of a company is known, the client first finds the server from there.
-hortiapi: ">=3.0.0-rc.90"
 docs: https://hortiapi.com/use-case/discovery
 
 steps:

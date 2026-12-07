@@ -36,7 +36,7 @@
 
 <h2 id="workflow">Workflow</h2>
 <p>
-  Profile <code>{{ profile.id }}</code>, status <span class="uc-badge uc-optional">{{ profile.status }}</span>, for HortiApi {{ profile.hortiapi }}.
+  Profile <code>{{ profile.id }}</code>, status <span class="uc-badge uc-optional">{{ profile.status }}</span>{% if profile.hortiapi %}, for HortiApi {{ profile.hortiapi }}{% endif %}.
 </p>
 
 {%- assign has_states = false %}
